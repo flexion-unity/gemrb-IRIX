@@ -8,6 +8,7 @@ Compiled and tested with SGUG-RSE
 
 ## Build instructions
 
+```sh
 mkdir build && cd build
 cmake .. \
   -DCMAKE_BUILD_TYPE=Debug \
@@ -23,6 +24,7 @@ cmake .. \
   -DFREETYPE_LIBRARY=/usr/sgug/lib32/libfreetype.so.6 \
   -DFREETYPE_INCLUDE_DIRS=/usr/sgug/include/freetype2
 make -j$(nproc)
+```
 
 ## Game configuration
 

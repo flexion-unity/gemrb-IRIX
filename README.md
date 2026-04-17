@@ -1,10 +1,8 @@
 # GemRB
 
-[![GitHub build status](https://github.com/gemrb/gemrb/actions/workflows/builder.yml/badge.svg)](https://github.com/gemrb/gemrb/actions/workflows/builder.yml)
-[![AppVeyor build status](https://ci.appveyor.com/api/projects/status/k5atpwnihjjiv993?svg=true)](https://ci.appveyor.com/project/lynxlynxlynx/gemrb)
-[![Coverity Badge](https://scan.coverity.com/projects/288/badge.svg)](https://scan.coverity.com/projects/gemrb)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=gemrb_gemrb&metric=alert_status)](https://sonarcloud.io/dashboard?id=gemrb_gemrb)
-[![CII Best Practices](https://bestpractices.coreinfrastructure.org/projects/3101/badge)](https://bestpractices.coreinfrastructure.org/projects/3101)
+Fork of [GemRB](https://github.com/gemrb/gemrb) with modifications to run on IRIX.
+
+See [file](https://github.com/flexion-unity/gemrb-IRIX/blob/master/IRIX.md) for more information.
 
 ## Introduction
 
@@ -33,6 +31,7 @@ list of [options, tips and priorities](https://github.com/gemrb/gemrb/blob/maste
 Architectures and platforms that successfully run or ran GemRB:
 * Linux x86, x86-64, ppc, mips (s390x builds, but no running info)
 * FreeBSD, OpenBSD, NetBSD
+* IRIX 6.5.x
 * MS Windows
 * various Macintosh systems (even pre x86)
 * some smart phones (Symbian, Android, other Linux-based, iOS)
