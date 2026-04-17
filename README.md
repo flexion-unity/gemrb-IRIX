@@ -2,7 +2,7 @@
 
 Fork of [GemRB](https://github.com/gemrb/gemrb) with modifications to run on IRIX.
 
-See [file](https://github.com/flexion-unity/gemrb-IRIX/blob/master/IRIX.md) for more information.
+See [IRIX.md](https://github.com/flexion-unity/gemrb-IRIX/blob/master/IRIX.md) for more information.
 
 ## Introduction
 
