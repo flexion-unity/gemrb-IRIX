@@ -167,17 +167,32 @@ public:
 			const Palette* pal = va_arg(args, Palette*);
 			va_end(args);
 
-			Uint32* dst = static_cast<Uint32*>(conversionBuffer->pixels);
 			SDL_PixelFormat* pxfmt = SDL_AllocFormat(nativeFormat);
-			bool hasalpha = SDL_ISPIXELFORMAT_ALPHA(nativeFormat);
+			const int bytespp = SDL_BYTESPERPIXEL(nativeFormat);
 
 			const Uint8* src = static_cast<const Uint8*>(pixelBuf);
+			Uint8* dstBytes = static_cast<Uint8*>(conversionBuffer->pixels);
 			for (int xy = 0; xy < bufDest.w * bufDest.h; ++xy) {
 				const Color& c = pal->GetColorAt(*src++);
-				*dst++ = (c.r << pxfmt->Rshift) | (c.g << pxfmt->Gshift) | (c.b << pxfmt->Bshift) | (c.a << pxfmt->Ashift);
-				if (hasalpha == false) {
-					dst = (Uint32*) ((Uint8*) dst - 1);
+				Uint32 pixel = (Uint32(c.r) << pxfmt->Rshift) | (Uint32(c.g) << pxfmt->Gshift)
+				             | (Uint32(c.b) << pxfmt->Bshift) | (Uint32(c.a) << pxfmt->Ashift);
+				if (bytespp == 4) {
+					// buffer starts 4-byte aligned and stays so with a 4-byte stride
+					memcpy(dstBytes, &pixel, 4);
+				} else {
+					// 3-byte write: use SDL's ASSEMBLE_RGBA byte-ordering convention
+					// to avoid unaligned Uint32 access (SIGBUS on strict-alignment CPUs)
+#if SDL_BYTEORDER == SDL_LIL_ENDIAN
+					dstBytes[0] = Uint8( pixel        & 0xFF);
+					dstBytes[1] = Uint8((pixel >>  8) & 0xFF);
+					dstBytes[2] = Uint8((pixel >> 16) & 0xFF);
+#else
+					dstBytes[0] = Uint8((pixel >> 16) & 0xFF);
+					dstBytes[1] = Uint8((pixel >>  8) & 0xFF);
+					dstBytes[2] = Uint8( pixel        & 0xFF);
+#endif
 				}
+				dstBytes += bytespp;
 			}
 
 			SDL_FreeFormat(pxfmt);

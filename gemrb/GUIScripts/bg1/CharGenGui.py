@@ -105,21 +105,23 @@ def getAlignment(area):
 # Abilities
 def unsetAbilities():
 	MyChar = GemRB.GetVar ("Slot")
-	AbilityCount = CommonTables.Ability.GetRowCount ()
+	AbilityTable = GemRB.LoadTable ("ability")
+	AbilityCount = AbilityTable.GetRowCount ()
 	
 	# set all our abilites to zero
 	GemRB.SetPlayerStat (MyChar, IE_STREXTRA, 0)
 	for i in range(AbilityCount):
-		StatID = CommonTables.Ability.GetValue (i, 3, GTV_INT)
+		StatID = AbilityTable.GetValue (i, 3)
 		GemRB.SetPlayerStat (MyChar, StatID, 0)
 
 def getAbilities(area):
 	MyChar = GemRB.GetVar ("Slot")
-	AbilityCount = CommonTables.Ability.GetRowCount ()
+	AbilityTable = GemRB.LoadTable ("ability")
+	AbilityCount = AbilityTable.GetRowCount ()
 	area.Append("\n")
 	for i in range(AbilityCount):
-		v = AbilityTable.GetValue (i, 2, GTV_REF)
-		stat = AbilityTable.GetValue (i, 3, GTV_INT)
+		v = AbilityTable.GetValue(i,2)
+		stat = AbilityTable.GetValue (i, 3)
 		area.Append(v)
 		area.Append (": " + str(GemRB.GetPlayerStat (MyChar, stat)) + "\n")
 	area.Append("\n")

@@ -151,7 +151,16 @@ Holder<Font> TTFFontManager::GetFont(unsigned short pxSize, FontStyle /*style*/,
 		//font->underline_height = FT_FLOOR(face->underline_thickness);
 	}
 
+	// When FT_Reference_Face is unavailable there is no FreeType reference counting.
+	// Transfer face ownership to TTFFont by nulling our pointer; Close() will then
+	// be a no-op and TTFFont::~TTFFont will call FT_Done_Face exactly once.
+#ifndef HAVE_FT_REFERENCE_FACE
+	FT_Face transferredFace = face;
+	face = nullptr;
+	return MakeHolder<TTFFont>(pal, transferredFace, lineHeight, baseline);
+#else
 	return MakeHolder<TTFFont>(pal, face, lineHeight, baseline);
+#endif
 }
 
 }

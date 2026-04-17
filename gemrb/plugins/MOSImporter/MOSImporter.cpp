@@ -8,6 +8,8 @@
 
 #include "Video/Video.h"
 
+#include <cstring>
+
 using namespace GemRB;
 
 bool MOSImporter::Import(DataStream* str)
@@ -145,14 +147,21 @@ Holder<Sprite2D> MOSImporter::GetSprite2Dv1()
 				(4 * x * 64);
 			for (int h = 0; h < bh; h++) {
 				for (int w = 0; w < bw; w++) {
-					*startpixel = Col[*bp].r;
-					startpixel++;
-					*startpixel = Col[*bp].g;
-					startpixel++;
-					*startpixel = Col[*bp].b;
-					startpixel++;
-					*startpixel = Col[*bp].a;
-					startpixel++;
+					// Palette was read raw as BGRA from disk, so:
+					//   Col[i].r = Blue, Col[i].g = Green,
+					//   Col[i].b = Red,  Col[i].a = Alpha
+					// Write as a native-endian uint32 using ARGB shifts
+					// (Ashift=24, Rshift=16, Gshift=8, Bshift=0) so that
+					// the masks 0x00ff0000/0x0000ff00/0x000000ff are
+					// correct on both LE and BE.
+					// On LE this produces identical memory bytes to the
+					// previous byte-by-byte write, so there is no regression.
+					uint32_t pixel = (uint32_t(Col[*bp].a) << 24)
+					               | (uint32_t(Col[*bp].b) << 16)
+					               | (uint32_t(Col[*bp].g) << 8)
+					               |  uint32_t(Col[*bp].r);
+					memcpy(startpixel, &pixel, 4);
+					startpixel += 4;
 					bp++;
 				}
 				startpixel = startpixel + (size.w * 4) - (4 * bw);

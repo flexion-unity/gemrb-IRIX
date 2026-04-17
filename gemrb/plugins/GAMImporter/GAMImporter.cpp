@@ -644,19 +644,13 @@ int GAMImporter::GetStoredFileSize(const Game* game)
 		SavedLocCount = 0;
 		// there is an unknown dword at the end of iwd2 savegames (see PutSavedLocations)
 		headersize += 4;
-	} else if (version == GAMVersion::BG2 || version == GAMVersion::TOB) {
+	} else {
 		SavedLocOffset = headersize;
 		SavedLocCount = game->GetSavedLocationCount();
-	} else {
-		SavedLocCount = 0;
 	}
 	headersize += SavedLocCount * 12;
 
-	if (version == GAMVersion::BG2 || version == GAMVersion::TOB) {
-		PPLocOffset = headersize;
-	} else {
-		PPLocOffset = 0;
-	}
+	PPLocOffset = headersize;
 	PPLocCount = game->GetPlaneLocationCount();
 
 	return headersize + PPLocCount * 12;
@@ -773,7 +767,14 @@ int GAMImporter::PutHeader(DataStream* stream, const Game* game) const
 		}
 	}
 	stream->WriteDword(game->PartyGold);
-	stream->WriteWord(game->NPCAreaViewed);
+	ieWord NPCAreaViewed = -1;
+	for (const auto& actor : game->selected) {
+		if (actor->InParty) {
+			NPCAreaViewed = actor->InParty - 1;
+			break;
+		}
+	}
+	stream->WriteWord(NPCAreaViewed);
 	stream->WriteWord(game->WeatherBits);
 	stream->WriteDword(PCOffset);
 	stream->WriteDword(PCCount);
@@ -826,17 +827,9 @@ int GAMImporter::PutHeader(DataStream* stream, const Game* game) const
 	stream->WriteDword(PPLocOffset);
 	stream->WriteDword(PPLocCount);
 
-	if (core->HasFeature(GFFlags::HAS_EE_EFFECTS)) {
-		auto gc = core->GetGameControl();
-		stream->WriteDword(gc->GetScalePercent());
-		stream->WriteResRef(game->RandomEncounterArea);
-		stream->WriteResRef(game->CurrentWorldMap);
-		stream->WriteResRef(game->CurrentCampaign);
-		stream->WriteDword(game->FamiliarOwner);
-		stream->WriteString(game->RandomEncounterEntry, game->RandomEncounterEntry.Size);
-	} else {
-		stream->WriteFilling(52); // unused
-	}
+	auto gc = core->GetGameControl();
+	stream->WriteDword(gc->GetScalePercent());
+	stream->WriteFilling(48); //unknown
 
 	//save failed, but it is not our fault, returning now before the asserts kill us
 	if (stream->GetPos() == 0) {
@@ -968,9 +961,6 @@ int GAMImporter::PutActor(DataStream* stream, const Actor* ac, ieDword CRESize, 
 	if (ac->LongStrRef == ieStrRef::INVALID) {
 		std::string tmpstr = TLKStringFromString(ac->GetLongName());
 		stream->WriteVariable(ieVariable(tmpstr));
-	} else if (newVersion == GAMVersion::BG) {
-		// at least bg1, if not more, only saved it for the protagonist
-		stream->WriteFilling(32);
 	} else {
 		std::string tmpstr = core->GetMBString(ac->LongStrRef, STRING_FLAGS::STRREFOFF);
 		stream->WriteVariable(ieVariable(tmpstr));
