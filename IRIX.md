@@ -34,13 +34,14 @@ Example game cfg file for Icewind Dale 2 when run from the build directory:
 
 IcewindDale2.cfg:
 
-GameType=iwd2
-GamePath=/myapps/GemRB/IcewindDale2
-GemRBPath=../gemrb
-PluginsPath=./gemrb/plugins/
-Width=800
-Height=600
-SkipIntroVideos=1
-CachePath=/tmp/gemrb.cache/
-AudioDriver=sdlaudio
-
+```ini
+GameType=iwd2 
+GamePath=/myapps/GemRB/IcewindDale2 
+GemRBPath=../gemrb 
+PluginsPath=./gemrb/plugins/ 
+Width=800 
+Height=600 
+SkipIntroVideos=1 
+CachePath=/tmp/gemrb.cache/ 
+AudioDriver=sdlaudio 
+```
