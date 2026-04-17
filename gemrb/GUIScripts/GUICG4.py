@@ -26,6 +26,7 @@ KitIndex = 0
 HasStrExtra = 0
 MyChar = 0
 
+AbilityTable = GemRB.LoadTable ("ability")
 Abracead = GemRB.LoadTable ("ABRACEAD")
 Abclsmod = GemRB.LoadTable ("ABCLSMOD", True)
 Abclasrq = GemRB.LoadTable ("ABCLASRQ")
@@ -204,7 +205,7 @@ def OnLoad():
 		# delete the labels and use the buttons instead
 		if GameCheck.IsBG2 ():
 			AbilityWindow.DeleteControl (i + 0x10000009)
-			Button.SetText (CommonTables.Ability.GetValue (i, 0, GTV_REF))
+			Button.SetText (AbilityTable.GetValue (i, 0))
 			Button.SetFlags (IE_GUI_BUTTON_ALIGN_RIGHT, OP_OR)
 			Button.SetState (IE_GUI_BUTTON_LOCKED)
 
@@ -242,7 +243,7 @@ def MinusPress(Button):
 	CalcLimits (Abidx)
 	GemRB.SetToken ("MINIMUM", str(Minimum))
 	GemRB.SetToken ("MAXIMUM", str(Maximum))
-	TextAreaControl.SetText (CommonTables.Ability.GetValue (Abidx, 1, GTV_REF))
+	TextAreaControl.SetText (AbilityTable.GetValue (Abidx, 1))
 	if Ability <= Minimum:
 		return
 	GemRB.SetVar ("Ability " + str(Abidx), Ability - 1)
@@ -258,7 +259,7 @@ def JustPress(Button):
 	CalcLimits (Abidx)
 	GemRB.SetToken ("MINIMUM", str(Minimum))
 	GemRB.SetToken ("MAXIMUM", str(Maximum))
-	TextAreaControl.SetText (CommonTables.Ability.GetValue (Abidx, 1, GTV_REF))
+	TextAreaControl.SetText (AbilityTable.GetValue (Abidx, 1))
 	return
 
 def PlusPress(Button):
@@ -267,7 +268,7 @@ def PlusPress(Button):
 	CalcLimits (Abidx)
 	GemRB.SetToken ("MINIMUM", str(Minimum))
 	GemRB.SetToken ("MAXIMUM", str(Maximum))
-	TextAreaControl.SetText (CommonTables.Ability.GetValue (Abidx, 1, GTV_REF))
+	TextAreaControl.SetText (AbilityTable.GetValue (Abidx, 1))
 	PointsLeft = GemRB.GetVar ("Ability -1") - 1
 	if PointsLeft == -1:
 		return
@@ -316,9 +317,9 @@ def NextPress():
 	if AbilityWindow:
 		AbilityWindow.Close ()
 
-	AbilityCount = CommonTables.Ability.GetRowCount ()
+	AbilityCount = AbilityTable.GetRowCount ()
 	for i in range (AbilityCount):
-		StatID = CommonTables.Ability.GetValue (i, 3, GTV_INT)
+		StatID = AbilityTable.GetValue (i, 3)
 		StatValue = GemRB.GetVar ("Ability " + str(i))
 		GemRB.SetPlayerStat (MyChar, StatID, StatValue)
 

@@ -26,6 +26,14 @@
 	#define strnicmp strncasecmp
 #endif
 
+#if defined(__sgi)
+// IRIX libc predates POSIX.1-2008 and does not provide strnlen.
+static inline size_t strnlen(const char* s, size_t maxlen) {
+	const char* p = static_cast<const char*>(std::memchr(s, '\0', maxlen));
+	return p ? static_cast<size_t>(p - s) : maxlen;
+}
+#endif
+
 namespace GemRB {
 
 constexpr int NoTransform(int c)

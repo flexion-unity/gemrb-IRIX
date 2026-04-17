@@ -9,6 +9,7 @@
 
 #include "Logging/Logging.h"
 #include "Strings/Iconv.h"
+#include "System/swab.h"
 #include "Video/Video.h"
 
 #include <cerrno>
@@ -26,15 +27,21 @@ const Glyph& TTFFont::AliasBlank(ieWord chr) const
 const Glyph& TTFFont::GetGlyph(ieWord chr) const
 {
 	if (!core->TLKEncoding.multibyte) {
-		char* oldchar = (char*) &chr;
 		ieWord unicodeChr = 0;
 		char* newchar = (char*) &unicodeChr;
 		size_t in = (core->TLKEncoding.widechar) ? 2 : 1;
 		size_t out = 2;
 
-		// TODO: make this work on BE systems
-		// TODO: maybe we want to work with non-unicode fonts?
-		iconv_t cd = iconv_open("UTF-16LE", core->TLKEncoding.encoding.c_str());
+		// For single-byte encodings (in == 1), extract the low byte of chr portably.
+		// On big-endian, (char*)&chr points to the MSB (which is 0x00 for ASCII),
+		// not the character value in the LSB.
+		char singleByte = static_cast<char>(chr & 0xFF);
+		char* oldchar = (core->TLKEncoding.widechar) ? (char*) &chr : &singleByte;
+
+		// Use native-endian UTF-16 so that unicodeChr is directly usable as ieWord
+		// on both big-endian and little-endian systems.
+		const char* utfTarget = IsBigEndian() ? "UTF-16BE" : "UTF-16LE";
+		iconv_t cd = iconv_open(utfTarget, core->TLKEncoding.encoding.c_str());
 		size_t ret = portableIconv(cd, &oldchar, &in, &newchar, &out);
 
 		if (ret != GEM_OK) {
@@ -174,7 +181,9 @@ int TTFFont::GetKerningOffset(ieWord leftChr, ieWord rightChr) const
 TTFFont::TTFFont(Holder<Palette> pal, FT_Face face, int lineheight, int baseline)
 	: Font(std::move(pal), lineheight, baseline, false), face(face)
 {
+#ifdef HAVE_FT_REFERENCE_FACE
 	FT_Reference_Face(face); // retain the face or the font manager will destroy it
+#endif
 	// ttf fonts dont produce glyphs for whitespace
 	PixelFormat fmt = PixelFormat::Paletted8Bit(palette);
 	Holder<Sprite2D> blank = VideoDriver->CreateSprite(Region(), nullptr, fmt);
@@ -189,6 +198,10 @@ TTFFont::TTFFont(Holder<Palette> pal, FT_Face face, int lineheight, int baseline
 
 TTFFont::~TTFFont()
 {
+	// Always release the face here.
+	// With HAVE_FT_REFERENCE_FACE: paired with FT_Reference_Face in the constructor.
+	// Without it: TTFFontManager::GetFont() transferred ownership by nulling its own
+	// face pointer, so Close() is a no-op and TTFFont is the sole owner.
 	FT_Done_Face(face);
 }
 

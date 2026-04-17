@@ -7,18 +7,19 @@
 
 #include <cstdint>
 
-// we use this because it works with overlapping buffers (undefined in POSIX)
+// Reverse all n bytes for endian conversion.
+// Works correctly whether bfrom == bto (swabs) or they are separate (WriteScalar).
+// The original POSIX swab() only swaps adjacent pairs, which is correct for
+// 16-bit values but wrong for 32-bit and wider integers.
 void swab_const(const void* bfrom, void* bto, long n)
 {
 	const char* from = (const char*) bfrom;
 	char* to = (char*) bto;
 
-	n &= ~((long) 1);
-	while (n > 1) {
-		const char b0 = from[--n];
-		const char b1 = from[--n];
-		to[n] = b0;
-		to[n + 1] = b1;
+	for (long lo = 0, hi = n - 1; lo < hi; lo++, hi--) {
+		const char tmp = from[lo];
+		to[lo] = from[hi];
+		to[hi] = tmp;
 	}
 }
 

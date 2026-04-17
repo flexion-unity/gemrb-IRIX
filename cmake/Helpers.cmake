@@ -102,9 +102,10 @@ FUNCTION(CONFIGURE_COMPILER)
 			STRING(APPEND CMAKE_MODULE_LINKER_FLAGS " -Wl,--enable-auto-import")
 		ENDIF (WIN32)
 		# Ensure all plugin symbols exist.
-		IF(NOT APPLE AND NOT UNSAFE_PLUGIN)
+		# IRIX uses the native SGI ld which does not accept GNU ld flags.
+		IF(NOT APPLE AND NOT UNSAFE_PLUGIN AND NOT CMAKE_SYSTEM_NAME MATCHES "IRIX")
 			string(APPEND CMAKE_MODULE_LINKER_FLAGS " -Wl,--no-undefined")
-		ENDIF (NOT APPLE AND NOT UNSAFE_PLUGIN)
+		ENDIF (NOT APPLE AND NOT UNSAFE_PLUGIN AND NOT CMAKE_SYSTEM_NAME MATCHES "IRIX")
 	ENDIF ()
 
 	IF(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
@@ -574,6 +575,23 @@ FUNCTION(CONFIGURE_UNIX_SPECIFICS)
 	SET_INTERNAL(CMAKE_THREAD_PREFER_PTHREAD true)
 ENDFUNCTION()
 
+FUNCTION(CONFIGURE_IRIX_SPECIFICS)
+	# IRIX 6.x pthreads
+	SET_INTERNAL(CMAKE_THREAD_PREFER_PTHREAD true)
+	# SDL2's X11 backend sends a malformed XChangeProperty for _NET_WM_ICON on
+	# big-endian IRIX, causing a BadLength X error. Disable the baked icon.
+	SET_INTERNAL(BAKE_ICON 0)
+	# The SGI MIPSpro-compatible libm on IRIX exports ldexpf, but older
+	# headers may not declare it; force the slower double path if absent.
+	# cmake/modules/config.cmake already probes HAVE_LDEXPF via
+	# CHECK_FUNCTION_EXISTS, so no extra action is needed here.
+	#
+	# IRIX 6.5 ships iconv as part of libc (no separate -liconv needed).
+	# If the system iconv is sufficient, the user can pass
+	#   -DCMAKE_EXE_LINKER_FLAGS="" to avoid -liconv from FindIconv.
+	MESSAGE(STATUS "Configuring for SGI IRIX big-endian MIPS")
+ENDFUNCTION()
+
 FUNCTION(CONFIGURE_RPI_SPECIFICS)
 	# check for RaspberryPi; on newer 64 bit RaspberryPi OS there is no /opt/vc/, check for raspi.list in /etc/apt/sources.list.d/
 	FIND_FILE(RPI NAMES bcm_host.h raspi.list PATHS "/opt/vc/include" "/etc/apt/sources.list.d/")
@@ -607,7 +625,9 @@ FUNCTION(CONFIGURE_TARGET_PLATFORM_SPECIFICS)
 		CONFIGURE_VITA_SPECIFICS()
 	ENDIF()
 
-	IF(UNIX)
+	IF(CMAKE_SYSTEM_NAME MATCHES "IRIX")
+		CONFIGURE_IRIX_SPECIFICS()
+	ELSEIF(UNIX)
 		CONFIGURE_UNIX_SPECIFICS()
 		CONFIGURE_RPI_SPECIFICS()
 	ENDIF()

@@ -7,14 +7,14 @@ import GemRB
 from GUIDefines import *
 from ie_stats import *
 import CharOverview
-import CommonTables
 
 def OnLoad():
 	#setting the stats so the feat code will work
 	MyChar = GemRB.GetVar("Slot")
-	AbilityCount = CommonTables.Ability.GetRowCount ()
+	TmpTable = GemRB.LoadTable ("ability")
+	AbilityCount = TmpTable.GetRowCount ()
 	for i in range (AbilityCount):
-		StatID = CommonTables.Ability.GetValue (i, 3, GTV_INT)
+		StatID = TmpTable.GetValue (i, 3, GTV_STAT)
 		GemRB.SetPlayerStat (MyChar, StatID, GemRB.GetVar ("Ability "+str(i) ) )
 
 	CharOverview.UpdateOverview(6)

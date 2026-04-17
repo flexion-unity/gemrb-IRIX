@@ -35,7 +35,7 @@ namespace GemRB {
 #define ReadStrRef           ReadEnum<ieStrRef>
 #define ReadResRef(str)      ReadRTrimString(str, str.Size)
 #define ReadVariable(str)    ReadRTrimString(str, str.Size)
-#define ReadArray(arr)       Read(arr.data(), arr.size() * sizeof(decltype(arr)::value_type))
+#define ReadArray(arr)       ReadArrayScalar(arr)
 #define WriteWord            WriteScalar<ieWord>
 #define WriteDword           WriteScalar<ieDword>
 #define WriteStrRef          WriteEnum<ieStrRef>
@@ -82,6 +82,16 @@ public:
 			swabs(&dest, sizeof(T));
 		}
 		return len;
+	}
+
+	template<typename CONT>
+	strret_t ReadArrayScalar(CONT& arr)
+	{
+		strret_t total = 0;
+		for (auto& elem : arr) {
+			total += ReadScalar(elem);
+		}
+		return total;
 	}
 
 	template<typename DST, typename SRC>

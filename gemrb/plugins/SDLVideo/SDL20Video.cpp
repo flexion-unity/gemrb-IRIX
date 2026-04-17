@@ -176,6 +176,34 @@ int SDL20VideoDriver::CreateSDLDisplay(const char* title, bool vsync)
 
 	renderer = SDL_CreateRenderer(window, -1, rendererFlags);
 
+	if (renderer == NULL) {
+		// Hardware renderer unavailable. Enumerate drivers and select the
+		// software renderer explicitly by index.
+		//
+		// Do NOT use flag-based fallback (e.g. SDL_RENDERER_TARGETTEXTURE):
+		// GL/GLES renderers also advertise that flag and will be tried first.
+		// On platforms like IRIX, GLES2_CreateRenderer calls SDL_RecreateWindow
+		// which triggers a fatal Xlib error before it can return NULL.
+		int numDrivers = SDL_GetNumRenderDrivers();
+		Log(WARNING, "SDL 2 Driver", "Hardware renderer unavailable ({}). Enumerating {} render drivers:", SDL_GetError(), numDrivers);
+		for (int i = 0; i < numDrivers; i++) {
+			SDL_RendererInfo di;
+			if (SDL_GetRenderDriverInfo(i, &di) != 0) continue;
+			Log(WARNING, "SDL 2 Driver", "  [{}] {} flags={:#x}", i, di.name, di.flags);
+			if (!renderer && (di.flags & SDL_RENDERER_SOFTWARE)) {
+				renderer = SDL_CreateRenderer(window, i, 0);
+				if (renderer) {
+					Log(WARNING, "SDL 2 Driver", "  -> selected driver [{}] {}", i, di.name);
+				}
+			}
+		}
+	}
+
+	if (renderer == NULL) {
+		Log(ERROR, "SDL 2 Driver", "couldnt create renderer: {}", SDL_GetError());
+		return GEM_ERROR;
+	}
+
 	// Moved this here to fix a weird rendering issue
 
 	// we set logical size so that platforms where the window can be a different size then requested
@@ -187,11 +215,6 @@ int SDL20VideoDriver::CreateSDLDisplay(const char* title, bool vsync)
 	SDL_RendererInfo info;
 	SDL_GetRendererInfo(renderer, &info);
 	Log(DEBUG, "SDL20Video", "Renderer: {}", info.name);
-
-	if (renderer == NULL) {
-		Log(ERROR, "SDL 2 Driver", "couldnt create renderer: {}", SDL_GetError());
-		return GEM_ERROR;
-	}
 
 #if USE_OPENGL_BACKEND
 	// glGetString can return null, fmt doesn't support const unsigned char* and std::string can handle neither

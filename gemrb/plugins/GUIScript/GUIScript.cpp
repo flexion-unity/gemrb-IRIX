@@ -1091,9 +1091,12 @@ static PyObject* GemRB_View_AddAlias(PyObject* self, PyObject* args)
 	char* cstr = nullptr;
 	// default to the lowest valid value (since its optional and we often only want 1 control per alias)
 	// the exception being for creating groups such as the GAMEGUI windows for quickly hiding/showing the entire group
-	ScriptingId controlId = 0;
+	// Use a long local to avoid big-endian truncation: on 32-bit BE (e.g. MIPS), passing ScriptingId*
+	// to PARSE_ARGS with 'l' format writes 4 bytes into the high half of the 8-byte variable.
+	long controlIdLong = 0;
 	int overwrite = false;
-	PARSE_ARGS(args, "Os|li", &self, &cstr, &controlId, &overwrite);
+	PARSE_ARGS(args, "Os|li", &self, &cstr, &controlIdLong, &overwrite);
+	ScriptingId controlId = (ScriptingId)(unsigned long)controlIdLong;
 
 	const ScriptingGroup_t group = ScriptingGroup_t(cstr);
 	View* view = GetView<View>(self);

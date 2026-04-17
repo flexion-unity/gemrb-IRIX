@@ -7,6 +7,8 @@
 #include "Logging/Logging.h"
 #include "Video/Video.h"
 
+#include <cstring>
+
 using namespace GemRB;
 
 bool PVRZImporter::Import(DataStream* str)
@@ -125,8 +127,9 @@ Holder<Sprite2D> PVRZImporter::GetSprite2D(Region&& region)
 
 std::tuple<uint16_t, uint16_t> PVRZImporter::extractPalette(size_t offset, std::array<uint8_t, 6>& colors) const
 {
-	uint16_t color1 = *reinterpret_cast<const uint16_t*>(&data[offset]);
-	uint16_t color2 = *reinterpret_cast<const uint16_t*>(&data[offset + 2]);
+	uint16_t color1, color2;
+	memcpy(&color1, &data[offset],     sizeof(uint16_t));
+	memcpy(&color2, &data[offset + 2], sizeof(uint16_t));
 
 	auto convert = [&](uint16_t color, uint8_t outOffset) {
 		colors[outOffset] = (color & 0x1F) * 8; // B
@@ -238,7 +241,7 @@ Holder<Sprite2D> PVRZImporter::getSprite2DDXT1(Region&& region) const
 			bool col1IsGreater = std::get<0>(color1n2) > std::get<1>(color1n2);
 
 			auto pixelMask = GetBlockPixelMask(region, grid, x, y);
-			uint32_t blockValue = *(reinterpret_cast<const uint32_t*>(&data[srcDataOffset + 4])); // 4x4x2 bit
+			uint32_t blockValue; memcpy(&blockValue, &data[srcDataOffset + 4], sizeof(uint32_t)); // 4x4x2 bit
 			for (uint8_t i = 0; i < 16; ++i) {
 				if ((pixelMask & (1 << i)) == 0) {
 					continue;
@@ -330,8 +333,8 @@ Holder<Sprite2D> PVRZImporter::getSprite2DDXT5(Region&& region) const
 			extractPalette(srcDataOffset + 8, colors);
 
 			auto pixelMask = GetBlockPixelMask(region, grid, x, y);
-			uint32_t blockValue = *(reinterpret_cast<const uint32_t*>(&data[srcDataOffset + 12])); // 4x4x2 bit
-			uint64_t alphaBlock = *reinterpret_cast<const uint64_t*>(&data[srcDataOffset + 2]); // 6 bytes (ignoring the top 2)
+			uint32_t blockValue; memcpy(&blockValue, &data[srcDataOffset + 12], sizeof(uint32_t)); // 4x4x2 bit
+			uint64_t alphaBlock; memcpy(&alphaBlock, &data[srcDataOffset + 2],  sizeof(uint64_t)); // 6 bytes (ignoring the top 2)
 
 			for (uint8_t i = 0; i < 16; ++i) {
 				if ((pixelMask & (1 << i)) == 0) {

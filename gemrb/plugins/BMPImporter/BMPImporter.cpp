@@ -145,15 +145,22 @@ bool BMPImporter::Import(DataStream* str)
 		unsigned int* dest = (unsigned int*) pixels;
 		dest += size.Area();
 
-		const uint32_t* src = static_cast<const uint32_t*>(rpixels);
+		// Read each 32-bit pixel as a little-endian value regardless of host byte order.
+		// BMP stores pixels as LE uint32; casting the raw buffer to uint32_t* would
+		// byte-swap them on big-endian, making the (ReadDword-corrected) masks wrong.
+		auto readLE32 = [](const uint8_t* p) -> uint32_t {
+			return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
+		};
+		const uint8_t* src = static_cast<const uint8_t*>(rpixels);
 		for (int i = size.h; i; i--) {
 			dest -= size.w;
 			// masks -> (A)BGR
 			for (int j = 0; j < size.w; ++j) {
-				uint32_t pixelValue = (isV3or5 ? ((src[j] & aMask) >> aNormShift) : 0xFF) << 24;
-				dest[j] = pixelValue | (((src[j] & bMask) >> bNormShift) << 16) | (((src[j] & gMask) >> gNormShift) << 8) | ((src[j] & rMask) >> rNormShift);
+				uint32_t pv = readLE32(src + j * 4);
+				uint32_t pixelValue = (isV3or5 ? ((pv & aMask) >> aNormShift) : 0xFF) << 24;
+				dest[j] = pixelValue | (((pv & bMask) >> bNormShift) << 16) | (((pv & gMask) >> gNormShift) << 8) | ((pv & rMask) >> rNormShift);
 			}
-			src += PaddedRowLength / 4;
+			src += PaddedRowLength;
 		}
 	} else if (BitCount == 24) {
 		//convert to 32 bits on the fly
